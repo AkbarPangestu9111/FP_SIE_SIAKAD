@@ -2,6 +2,8 @@
 @section('judul', 'Drill-down: Universitas, Fakultas, Program Studi, Angkatan')
 
 @section('isi')
+    @include('partials.filter', ['pakaiAngkatan' => false])
+
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('drilldown') }}">Universitas</a></li>
@@ -26,6 +28,56 @@
 
     @endphp
     @include('partials.kpi')
+
+    <div class="card kartu mb-4"><div class="card-body">
+        <h2 class="h6">Hierarki lengkap: fakultas dan program studi</h2>
+        <p class="small text-muted">Pilih fakultas untuk membuka program studinya, lalu pilih program studi untuk melihat data per angkatan.</p>
+        <div class="accordion" id="pohon">
+            @foreach ($pohon as $fk)
+                @php
+                    $terbuka = $filter['fakultas'] !== null && (int) $filter['fakultas'] === (int) $fk['kunci'];
+                @endphp
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button {{ $terbuka ? '' : 'collapsed' }}" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#fak-{{ $fk['kunci'] }}">
+                            <span class="flex-grow-1">{{ $fk['label'] }}</span>
+                            <span class="small text-muted me-3">
+                                {{ \App\Support\Format::angka($fk['mahasiswa']) }} mahasiswa
+                                &middot; lulus {{ \App\Support\Format::persen($fk['pct_lulus']) }}
+                                &middot; putus {{ \App\Support\Format::persen($fk['pct_putus']) }}
+                            </span>
+                        </button>
+                    </h2>
+                    <div id="fak-{{ $fk['kunci'] }}" class="accordion-collapse collapse {{ $terbuka ? 'show' : '' }}" data-bs-parent="#pohon">
+                        <div class="accordion-body">
+                            <p class="mb-2"><a href="{{ route('drilldown', ['fakultas' => $fk['kunci']]) }}">Buka tingkat fakultas &rarr;</a></p>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover tabel-data align-middle mb-0">
+                                    <thead class="table-light"><tr>
+                                        <th>Program studi</th><th class="text-end">Mahasiswa</th><th class="text-end">Aktif</th>
+                                        <th class="text-end">Lulus (%)</th><th class="text-end">Putus (%)</th><th class="text-end">IP</th>
+                                    </tr></thead>
+                                    <tbody>
+                                    @foreach ($prodiPerFakultas[$fk['kunci']] ?? [] as $pr)
+                                        <tr>
+                                            <td><a href="{{ route('drilldown', ['fakultas' => $fk['kunci'], 'prodi' => $pr['kunci']]) }}">{{ $pr['label'] }}</a></td>
+                                            <td class="text-end">{{ \App\Support\Format::angka($pr['mahasiswa']) }}</td>
+                                            <td class="text-end">{{ \App\Support\Format::angka($pr['aktif']) }}</td>
+                                            <td class="text-end">{{ \App\Support\Format::persen($pr['pct_lulus']) }}</td>
+                                            <td class="text-end">{{ \App\Support\Format::persen($pr['pct_putus']) }}</td>
+                                            <td class="text-end">{{ \App\Support\Format::angka($pr['ip'], 2) }}</td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div></div>
 
     <div class="card kartu mb-4"><div class="card-body">
         <h2 class="h6">
